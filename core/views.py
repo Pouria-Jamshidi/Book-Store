@@ -275,7 +275,6 @@ class Edit_book_cbv(LoginRequiredMixin, UserPassesTestMixin, View):
             orders = list(orders_queryset)
             for o in orders:
                 o.total = totals_map.get(o.id, 0)
-            from django.db import transaction
             with transaction.atomic():
                 Order.objects.bulk_update(orders, ['total'])
 

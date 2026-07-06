@@ -15,3 +15,12 @@ form textarea {
     unicode-bidi: plaintext !important; /* ensures cursor behaves correctly */
     text-align: left;                /* aligns text to the left */
 }
+
+.genre-nav-btn {
+    font-size: 2.5ch;
+    background-color: rgb(145, 126, 217);
+}
+
+.genre-nav-btn:hover {
+    background-color: rgba(90,63,204,0.23);
+}

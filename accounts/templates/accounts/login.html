@@ -21,7 +21,7 @@
       </ul>
     </div>
     <div>
-        <form class="form-signin" action="{% url 'login' %}" method="post" name="form">
+        <form class="form-login" action="{% url 'login' %}" method="post" name="form">
             {% csrf_token %}
             {% if form.non_field_errors %}
             {% for error in form.non_field_errors %}
@@ -54,9 +54,12 @@
         </form>
 
     </div>
+      <div class="bottom">
+          <a href="{% url 'home' %}" class="return-home">&#x2192 صفحه اصلی</a>
 
-      <div class="forgot">
-        <a href="#">Forgot your password?</a>
+          <div class="forgot">
+            <a href="{% url 'forgot-pass' %}">فراموشی رمز عبور</a>
+          </div>
       </div>
   </div>
 

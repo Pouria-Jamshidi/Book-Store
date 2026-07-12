@@ -1,0 +1,64 @@
+{%  extends 'core/layout.html' %}
+{% load static %}
+
+{% block title %}فراموشی رمز{% endblock %}
+
+{% block links %}
+<link href='https://fonts.googleapis.com/css?family=Open+Sans:400,300,700' rel='stylesheet' type='text/css'>
+<link rel = 'stylesheet' href = '{% static 'css/signup_signin.css' %}'>
+{% endblock %}
+
+{% block header %}
+{% endblock %}
+
+{% block main %}
+<div class="container">
+  <div class="frame">
+    <div class="nav">
+      <ul class= "links">
+        <li class="signin-active bnazaninBold"><a class="btn">فراموشی رمز</a></li>
+        <li class="signup-inactive bnazaninBold"><a class="btn" href="{% url 'login' %}">ورود</a></li>
+      </ul>
+    </div>
+    <div>
+        <form class="form-forgot" action="{% url 'forgot-pass' %}" method="post" name="form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
+                <div class="alert alert-danger">{{ error }}</div>
+            {% endfor %}
+            {% endif %}
+
+            {% for field in form %}
+                {% if field.name == 'remember_me' %}
+                    {{ field }}
+                    <label for="checkbox" dir="ltr"><span class="ui"></span><span class="bnazaninBold">{{ field.label }}</span></label>
+                {% else %}
+                    <label class="bnazaninBold">{{ field.label }}</label>
+                    {{ field }}
+                {% endif %}
+
+                {% if field.errors %}
+                    {% for error in field.errors %}
+                        <div class="alert alert-danger text-danger">{{ error }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endfor %}
+
+
+            <div class="btn-animate" >
+            <input class="btn-signin" type="submit" value="ارسال ایمیل">
+            </div>
+        </form>
+
+    </div>
+    <div>
+      <a href="{% url 'home' %}" class="return-home">&#x2192 صفحه اصلی</a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block footer %}
+{% endblock %}

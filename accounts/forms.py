@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm, SetPasswordForm, PasswordResetForm
+
 
 User = get_user_model()
 
@@ -45,3 +46,33 @@ class Login_form(AuthenticationForm):
         label="من را بخاطر داشته باش",
         widget=forms.CheckboxInput(attrs={'id':'checkbox'}),
     )
+
+class Forget_pass_form(PasswordResetForm):
+    label_suffix = ""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["email"].widget.attrs.update({
+            "placeholder": "ایمیل خود را وارد کنید",
+            "class": "form-styling field-ltr",
+        })
+
+class Reset_forgotten_pass_form(SetPasswordForm):
+    label_suffix = ""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["new_password1"].label = "رمز عبور جدید"
+        self.fields["new_password2"].label = "تکرار رمز عبور"
+
+        self.fields["new_password1"].widget.attrs.update({
+            "class": "form-styling field-ltr",
+            "placeholder": "رمز عبور جدید",
+        })
+
+        self.fields["new_password2"].widget.attrs.update({
+            "class": "form-styling field-ltr",
+            "placeholder": "تکرار رمز عبور",
+        })

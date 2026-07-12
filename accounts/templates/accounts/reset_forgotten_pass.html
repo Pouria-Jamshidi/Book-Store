@@ -1,0 +1,55 @@
+{%  extends 'core/layout.html' %}
+{% load static %}
+
+{% block title %}تغییر رمز عبور{% endblock %}
+
+{% block links %}
+<link href='https://fonts.googleapis.com/css?family=Open+Sans:400,300,700' rel='stylesheet' type='text/css'>
+<link rel = 'stylesheet' href = '{% static 'css/signup_signin.css' %}'>
+{% endblock %}
+
+{% block header %}
+{% endblock %}
+
+{% block main %}
+<div class="container">
+  <div class="frame">
+    <div class="nav">
+      <ul class= "links">
+        <li class="signin-active bnazaninBold"><a class="btn">تغییر رمز عبور</a></li>
+      </ul>
+    </div>
+    <div>
+        <form class="form-forgot" method="post" name="form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
+                <div class="alert alert-danger">{{ error }}</div>
+            {% endfor %}
+            {% endif %}
+
+            {% for field in form %}
+                <label for="{{ field.id_for_label }}" dir="ltr"><span class="ui"></span><span class="bnazaninBold">{{ field.label }}</span></label>
+                {{ field }}
+
+
+                {% if field.errors %}
+                    {% for error in field.errors %}
+                        <div class="alert alert-danger text-danger">{{ error }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endfor %}
+
+            <div class="btn-animate" >
+            <input class="btn-signin" type="submit" value="تغییر رمز عبور">
+            </div>
+        </form>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block footer %}
+{% endblock %}

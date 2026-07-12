@@ -14,7 +14,7 @@
 {% block main %}
 
 <div class="container">
-  <div class="frame2">
+  <div class="frame">
     <div class="nav">
       <ul class= "links">
         <li class="signup-active bnazaninBold"><a class="btn">ساخت اکانت </a></li>
@@ -22,7 +22,7 @@
       </ul>
     </div>
     <div>
-        <form class="form-signup" action="{% url 'register' %}" method="post" name="form">
+        <form class="form-register" action="{% url 'register' %}" method="post" name="form">
             {% csrf_token %}
             {% if form.non_field_errors %}
             {% for error in form.non_field_errors %}
@@ -46,9 +46,10 @@
         </form>
       </div>
 
-      <div class="forgot">
-        <a href="#">Forgot your password?</a>
+      <div>
+          <a href="{% url 'home' %}" class="return-home">&#x2192 صفحه اصلی</a>
       </div>
+
   </div>
 
 </div>

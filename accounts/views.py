@@ -1,3 +1,5 @@
+from django.urls import reverse_lazy
+from django.contrib.auth.views import PasswordResetView,PasswordResetConfirmView
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render,redirect
 from django.views import View
@@ -5,8 +7,8 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core.paginator import Paginator
-from django.db.models import OuterRef, Subquery, IntegerField, Exists, Sum, F
-from accounts.forms import Register_form, Login_form
+from django.db.models import OuterRef, Subquery, IntegerField, Exists, Sum
+from accounts.forms import Register_form, Login_form, Forget_pass_form, Reset_forgotten_pass_form
 from core.models import Book,Score
 from sales.models import StatusChoices, Order, OrderItems
 from sales.services import update_cart_cache
@@ -66,6 +68,31 @@ class Login_view(LoginView):
         messages.error(self.request, 'کاربری با این مشخصات یافت نشد')
         return super().form_invalid(form)
 
+
+class Password_Forgot(PasswordResetView):
+    email_template_name = "accounts/email/password_reset_plainText.html"
+    form_class = Forget_pass_form
+    html_email_template_name = "accounts/email/password_reset_email.html"
+    subject_template_name = "accounts/email/password_reset_subject.txt"
+    success_url = reverse_lazy("login")
+    template_name = "accounts/forgot_pass.html"
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # We send the message whether or not email exists, so the possible attackers don't spam emails , looking for used emails in our site.
+        # Can be changed in form's validation if needed.
+        messages.success(self.request, "ایمیل شامل لینک برای شما ارسال شد.")
+        return response
+
+class Reset_forgotten_pass(PasswordResetConfirmView):
+    form_class = Reset_forgotten_pass_form
+    success_url = reverse_lazy("login")
+    template_name = "accounts/reset_forgotten_pass.html"
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, "رمز عبور شما با موفقیت تغییر پیدا کرد.")
+        return response
 
 class logout_view(LogoutView):
 

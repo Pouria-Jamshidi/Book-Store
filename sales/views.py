@@ -9,10 +9,12 @@ from django.views import View
 from django.db import transaction
 from django.db.models import Value, F, Sum, ExpressionWrapper, DecimalField
 from django.db.models.functions import Greatest
+from django.urls import reverse
 from core.models import Book, Wishlist
-from sales.models import Order,OrderItems,StatusChoices
+from sales.models import Order,OrderItems,StatusChoices, Payment, PaymentStatus
 from sales.services import update_cart_cache
 from sales.forms import Increase_user_credit, PaymentForm
+from utility.zarinpal import send_request, verify
 
 User = get_user_model()
 class Add_to_cart_View(LoginRequiredMixin, View):
@@ -179,66 +181,151 @@ class Increase_credit(LoginRequiredMixin, UserPassesTestMixin, View):
 @login_required
 def send_to_payment(request):
     if request.method == 'POST':
-        return redirect('payment')
+        return redirect('payment_view')
 
     return redirect('cart_view')
 
 
-class Temp_purchase(LoginRequiredMixin, View): # This is called temporary because it is going to be replaced with a real payment system
+class Purchase(LoginRequiredMixin, View):
 
-    def get(self,request):
-        order = Order.objects.filter(user=request.user,status=StatusChoices.PENDING).first()
-
-        # =============== Checking to see if a cart exists or not ===============
+    def get(self, request):
+        order = Order.objects.filter(user=request.user, status=StatusChoices.PENDING).first()
         if not order:
             messages.warning(request, "سفارش پیدا نشد.")
             return redirect('cart_view')
-        # =======================================================================
 
         form = PaymentForm()
-        remain = max(order.total - request.user.credit,0)
-        context = {'order':order,'form':form, 'remain':remain}
-        return render(request,'sales/payment.html', context)
-
-    @transaction.atomic
-    def post(self,request):
-        order = Order.objects.select_for_update().filter(user=request.user, status=StatusChoices.PENDING).first()
-        user = User.objects.select_for_update().get(pk=request.user.pk)
-
-
-        # =============== Checking to see if a cart exists or not ===============
-        if not order:
-            messages.warning(request, "سفارش پیدا نشد.")
-            return redirect('cart_view')
-        # =======================================================================
-
-        remain = max(order.total - user.credit, 0)
-        form = PaymentForm(request.POST)
+        remain = max(order.total - request.user.credit, 0)
         context = {'order': order, 'form': form, 'remain': remain}
-
-        if form.is_valid():
-            use_credit = form.cleaned_data.get('use_credit')
-            if use_credit:
-                User.objects.filter(pk=request.user.pk).update(credit=Greatest(F('credit') - Value(order.total),Value(0)))
-            else:
-                # Since the amount added to user wallet (credits) is the same that is removed, without their initial credit touched,
-                # we don't really need to make any changes here
-                pass
-
-            Order.objects.filter(pk=order.pk).update(status=StatusChoices.PAID)
-
-            # =========================================== Delete purchased books from wishlist ===========================================
-            Wishlist.objects.filter(user=request.user, book__in=order.items.values_list('book_id', flat=True)).delete()
-            # ============================================================================================================================
-
-            # ========================================== updating the number of items in cart ============================================
-            update_cart_cache(request)
-            # ============================================================================================================================
-
-            messages.success(request,'تراکنش شما با موفقیت انجام شد.')
-
-            return redirect('home')
         return render(request, 'sales/payment.html', context)
 
+    def post(self, request):
+        form = PaymentForm(request.POST)
+
+        # --- Step 1: short, locked transaction just to decide what to do ---
+        with transaction.atomic():
+            order = Order.objects.select_for_update().filter(
+                user=request.user, status=StatusChoices.PENDING
+            ).first()
+
+            if not order:
+                messages.warning(request, "سفارش پیدا نشد.")
+                return redirect('cart_view')
+
+            user = User.objects.select_for_update().get(pk=request.user.pk)
+            remain = max(order.total - user.credit, 0)
+
+            if not form.is_valid():
+                context = {'order': order, 'form': form, 'remain': remain}
+                return render(request, 'sales/payment.html', context)
+
+            use_credit = form.cleaned_data.get('use_credit')
+
+            # ============================ wallet fully covers the order ============================
+            if use_credit and user.credit >= order.total:
+                User.objects.filter(pk=user.pk).update(
+                    credit=F('credit') - Value(order.total)
+                )
+                Order.objects.filter(pk=order.pk).update(status=StatusChoices.PAID)
+
+                Wishlist.objects.filter(
+                    user=request.user, book__in=order.items.values_list('book_id', flat=True)
+                ).delete()
+                update_cart_cache(request)
+                messages.success(request, 'تراکنش شما با موفقیت انجام شد.')
+                return redirect('home')
+
+            # ============================ wallet covers part of the order or wallet is not used at all : need the gateway ============================
+            gateway_amount = remain*10 if use_credit else order.total*10 # ZarinPal needs Rial and  we have Toman in our website.
+
+            if gateway_amount <= 0:
+                messages.error(request, "خطا در محاسبه مبلغ پرداخت.")
+                context = {'order': order, 'form': form, 'remain': remain}
+                return render(request, 'sales/payment.html', context)
+
+            payment = Payment.objects.create(
+                order=order,
+                user=request.user,
+                authority='',
+                gateway_amount=gateway_amount,
+                use_credit=bool(use_credit),
+                status=PaymentStatus.PENDING,
+            )
+
+        # --- Step 2: talk to ZarinPal OUTSIDE the DB transaction/locks ---
+        callback_url = request.build_absolute_uri(reverse('verify'))
+        result = send_request(
+            amount=gateway_amount,
+            description=f"خرید سفارش #{order.pk}",
+            callback_url=callback_url,
+            phone=getattr(request.user, 'phone', '') or '',
+        )
+
+        if not result.get('status'):
+            payment.status = PaymentStatus.FAILED
+            payment.save(update_fields=['status', 'updated_at'])
+            messages.error(request, "اتصال به درگاه پرداخت ناموفق بود. لطفاً دوباره تلاش کنید.")
+            return redirect('payment_view')
+
+        payment.authority = result['authority']
+        payment.save(update_fields=['authority', 'updated_at'])
+
+        return redirect(result['url'])
 
 
+class VerifyPayment(LoginRequiredMixin, View):
+
+    def get(self, request):
+        authority = request.GET.get('Authority')
+        zp_status = request.GET.get('Status')
+
+        payment = Payment.objects.filter(authority=authority, user=request.user).first()
+        if not payment:
+            messages.error(request, "تراکنش نامعتبر است.")
+            return redirect('home')
+
+        if payment.status == PaymentStatus.PAID:
+            messages.success(request, 'این تراکنش قبلاً با موفقیت ثبت شده است.')
+            return redirect('home')
+
+        if zp_status != 'OK':
+            payment.status = PaymentStatus.FAILED
+            payment.save(update_fields=['status', 'updated_at'])
+            messages.warning(request, "پرداخت لغو شد.")
+            return redirect('payment_view')
+
+        result = verify(authority=payment.authority, amount=payment.gateway_amount)
+
+        if not result.get('status'):
+            payment.status = PaymentStatus.FAILED
+            payment.save(update_fields=['status', 'updated_at'])
+            messages.error(request, "تایید پرداخت ناموفق بود.")
+            return redirect('payment_view')
+
+        # --- Payment confirmed by ZarinPal: apply it atomically ---
+        with transaction.atomic():
+            order = Order.objects.select_for_update().filter(pk=payment.order_id).first()
+            user = User.objects.select_for_update().get(pk=payment.user_id)
+
+            if order.status != StatusChoices.PENDING:
+                messages.success(request, 'این تراکنش قبلاً با موفقیت ثبت شده است.')
+                return redirect('home')
+
+            if payment.use_credit:
+                credit_used = order.total - payment.gateway_amount
+                User.objects.filter(pk=user.pk).update(
+                    credit=Greatest(F('credit') - Value(credit_used), Value(0))
+                )
+
+            Order.objects.filter(pk=order.pk).update(status=StatusChoices.PAID)
+            payment.status = PaymentStatus.PAID
+            payment.ref_id = result['ref_id']
+            payment.save(update_fields=['status', 'ref_id', 'updated_at'])
+
+            Wishlist.objects.filter(
+                user=user, book__in=order.items.values_list('book_id', flat=True)
+            ).delete()
+
+        update_cart_cache(request)
+        messages.success(request, 'تراکنش شما با موفقیت انجام شد.')
+        return redirect('home')

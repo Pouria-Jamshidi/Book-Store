@@ -18,7 +18,13 @@ form textarea {
 
 .genre-nav-btn {
     font-size: 2.5ch;
-    background-color: rgb(145, 126, 217);
+    background-color: rgba(145, 126, 217, 0);
+    border-radius: 7px;
+}
+
+.genre-nav-btn .active {
+    background-color: rgba(90,63,204,0.23);
+    border-radius: 7px;
 }
 
 .genre-nav-btn:hover {

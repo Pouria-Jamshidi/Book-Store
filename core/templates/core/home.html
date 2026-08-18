@@ -16,7 +16,7 @@
           <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
             {% for item in navbar_items %}
             {% if item.genre %}
-            <li class="nav-item ms-2 rounded-pill genre-nav-btn">
+            <li class="nav-item ms-2 genre-nav-btn">
               <a {% if active_genre == item.genre.id%} class="nav-link active bnazaninBold" aria-current="page" {% else %} class="nav-link bnazaninBold" {% endif %} href="{% url 'home_genre' genre_id=item.genre.id %}">{{ item.genre }}</a>
             </li>
             {% endif %}

@@ -44,22 +44,24 @@
             <nav class="navbar navbar-expand-lg navbar-light bg-light">
               <div class="container-fluid">
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-                  <span class="navbar-toggler-icon"></span>
+                  <span class="navbar-toggler-icon"></span><span class="collapseBtnTxt bnazaninBold">نوار کاربری</span>
                 </button>
+
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                  <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+
+                  <ul id="homeBotton" class="navbar-nav ms-auto mb-2 mb-lg-0">
                     <li class="nav-item">
-                      <a {% if request.resolver_match.url_name == 'home' %} class="nav-link active bnazaninBold rounded" aria-current="page" style="background-color: rgba(202,252,255,0.94)" {% else %} class="nav-link bnazaninBold rounded" {% endif %} href="{% url 'home' %}">صفحه اصلی</a>
+                      <a {% if request.resolver_match.url_name == 'home' %} id="homePage" class="nav-link active bnazaninBold rounded" aria-current="page" style="background-color: rgba(202,252,255,0.94)" {% else %} class="nav-link bnazaninBold rounded" {% endif %} href="{% url 'home' %}">صفحه اصلی</a>
                     </li>
 
                   </ul>
-                  <ul class="nav navbar-nav navbar-right">
+                  <ul id="layoutNavRight" class="nav navbar-nav navbar-right">
                   {% if user.is_authenticated %}
-                        <li class="nav-item dropdown">
+                        <li id="userDropdown" class="nav-item dropdown">
                             <button class="nav-link dropdown-toggle" id="navbarDropdown" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 {{ request.user.username }}
                             </button>
-                            <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                            <ul id="userChoices" class="dropdown-menu" aria-labelledby="navbarDropdown">
                             <li><a href="{% url 'profile' %}" class="dropdown-item bnazaninBold">اکانت کاربری</a></li>
 
                             <li><hr class="dropdown-divider"></li>
@@ -86,7 +88,7 @@
                             </li>
                             </ul>
                         </li>
-                        <li class="nab-item">
+                        <li class="nav-item">
                             <a class="btn btn-success position-relative" href="{% url 'cart_view' %}">
                                 سبد خرید
                                 <span class="position-absolute top-0 start-0 translate-middle badge rounded-pill bg-danger">
@@ -108,6 +110,7 @@
                           {{ navbar_search_form.search }}
                       </div>
                   </form>
+
                 </div>
               </div>
             </nav>
@@ -158,7 +161,7 @@
 
                 <div style="flex:1;">
                     <div style="padding: 5%">
-                                                <div class="row gx-3 mt-2 d-flex justify-content-start ms-4 me-4">
+                        <div class="row gx-3 mt-2 d-flex justify-content-start ms-4 me-4">
                             <div class="col-6 text-wrap">
                                 <h4>آدرس :</h4>
                                 <p>شهر مورد نظر ، خیابان مورد نظر ، خیابان مورد نظر ، جنب مغازه مورد نظر ، پلاک مورد نظر</p>

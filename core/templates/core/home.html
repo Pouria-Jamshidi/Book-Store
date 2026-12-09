@@ -9,14 +9,15 @@
 {% block home-nav %}
     <nav class="navbar navbar-expand-lg" style="background-color: rgba(95,67,201,0.65);" data-bs-theme="dark">
       <div class="container-fluid">
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#homeNavBar" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span><span id="genreNavDisc" class="collapseBtnTxt bnazaninBold">ژانرا</span>
         </button>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-          <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+
+        <div class="collapse navbar-collapse" id="homeNavBar">
+          <ul class="navbar-nav mb-2 mb-lg-0">
             {% for item in navbar_items %}
             {% if item.genre %}
-            <li class="nav-item ms-2 rounded-pill genre-nav-btn">
+            <li class="nav-item ms-2 genre-nav-btn">
               <a {% if active_genre == item.genre.id%} class="nav-link active bnazaninBold" aria-current="page" {% else %} class="nav-link bnazaninBold" {% endif %} href="{% url 'home_genre' genre_id=item.genre.id %}">{{ item.genre }}</a>
             </li>
             {% endif %}
